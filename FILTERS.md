@@ -10,3 +10,6 @@ the address for shared providers such as gmail.com).
 every cycle. Prefix a line with `!` to always forward a sender.
 
 Built-in rules (`.shop`/`.online` domains, IPTV wording) are in `filters.py`.
+
+**From Gmail:** `gmail-blocklist-sync.sh`, run by cron on the Docker host, reads the
+mails labelled `Bloquer` and adds their original sender (`X-Original-From`).
