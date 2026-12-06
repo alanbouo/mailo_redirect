@@ -14,7 +14,7 @@ touch "$STATE"
 list=$(docker exec "$gmail" gmail-tri bloques)
 
 # Each message is handled once, so that a rule removed by hand stays removed
-new=$(printf '%s\n' "$list" | awk -F'\t' 'NR==FNR {seen[$1]=1; next} NF==2 && !seen[$1]' "$STATE" -)
+new=$(printf '%s\n' "$list" | awk -F'\t' 'FILENAME != "-" {seen[$1]=1; next} NF==2 && !seen[$1]' "$STATE" -)
 [ -n "$new" ] || exit 0
 printf '%s\n' "$new" | cut -f2 | docker exec -i "$forwarder" python -c '
 import sys, filters
