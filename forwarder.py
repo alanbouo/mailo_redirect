@@ -11,6 +11,7 @@ from imap_tools import MailBox, AND
 import smtplib
 from email.message import EmailMessage
 import requests
+from filters import SPAM_FOLDER, learn_from_folder, load_rules, spam_reason
 
 # Setup logging to both console and file
 LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO').upper()
@@ -260,6 +261,14 @@ def main():
             with MailBox(IMAP_SERVER, IMAP_PORT).login(IMAP_USER, IMAP_PASS, 'INBOX') as mailbox:
                 logger.debug("IMAP connection successful")
 
+                try:
+                    learn_from_folder(mailbox)
+                except Exception as e:
+                    # Learning must never stop forwarding
+                    logger.warning(f"⚠️ Could not process the block folder: {e}")
+                    mailbox.folder.set('INBOX')
+                rules = load_rules()
+
                 # Fetch only unseen messages
                 messages = list(mailbox.fetch(AND(seen=False), mark_seen=False))
                 message_count = len(messages)
@@ -270,6 +279,16 @@ def main():
                     logger.info("✓ No unread messages")
 
                 for msg in messages:
+                    name = msg.from_values.name if msg.from_values else ''
+                    reason = spam_reason(msg.from_, name, msg.subject or '', rules)
+                    if reason:
+                        try:
+                            mailbox.move(msg.uid, SPAM_FOLDER)
+                            logger.info(f"🚫 Blocked ({reason}): '{_sanitize_header(msg.subject or '')}' | From: {msg.from_}")
+                        except Exception as e:
+                            logger.warning(f"⚠️ Could not move blocked message UID {msg.uid}: {e}")
+                        continue
+
                     result = forward_email(msg, mailbox)
                     if result is True:
                         # Mark as read on Mailo

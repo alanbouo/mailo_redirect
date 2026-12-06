@@ -5,6 +5,6 @@ WORKDIR /app
 # Install dependencies
 RUN pip install --no-cache-dir imap-tools requests
 
-COPY forwarder.py .
+COPY forwarder.py filters.py ./
 
 CMD ["python", "forwarder.py"]
